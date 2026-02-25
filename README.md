@@ -17,4 +17,4 @@ A professional custom terminal environment for Termux with live animations and d
 Copy and paste this command to install everything at once:
 
 ```bash
-pkg update && pkg upgrade -y && pkg install python git -y && git clone [https://github.com/PROFESSOR-HACKER-X/TERMUX-CUSTOM.git](https://github.com/PROFESSOR-HACKER-X/TERMUX-CUSTOM.git) && cd TERMUX-CUSTOM && pip install -r requirements.txt && python custom_termux.py
+pkg update && pkg upgrade -y && pkg install python git -y && git clone https://github.com/PROFESSOR-HACKER-X/TERMUX-CUSTOM.git && cd TERMUX-CUSTOM && pip install -r requirements.txt && python pari.py
