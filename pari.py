@@ -26,18 +26,21 @@ shell_name = input(Fore.GREEN + "Enter Shell Name [Default: PARI]: ") or "PARI"
 def clear_screen():
     os.system('clear')
 
-# --- BOX 1: RADAR (Large & Top) ---
+# --- ANIMATION BOXES (Right Side Aligned) ---
+# Box coordinates: Starts from column 40 to stay on the right
 def radar_box(stop_event):
-    chars = ["( ● )", "(  ●)", "(   )", "(●  )"]
+    chars = ["(  O  )", "(   O )", "(    O)", "(O    )", "( O   )"]
     i = 0
     while not stop_event.is_set():
-        print(f"\033[7;2H{Fore.RED}╔════════════════════════════════════╗")
-        print(f"\033[8;2H║  {Fore.WHITE}RADAR SYSTEM: {Fore.RED}{chars[i % 4]}         ║")
-        print(f"\033[9;2H╚════════════════════════════════════╝")
+        # Using ANSI escape codes to position on the right side
+        print(f"\033[2;40H{Fore.RED}+---------------------------------------+")
+        for line in range(3, 8):
+            print(f"\033[{line};40H|                                       |")
+        print(f"\033[5;52H{Fore.WHITE}RADAR: {Fore.RED}{chars[i % 5]}")
+        print(f"\033[8;40H{Fore.RED}+---------------------------------------+")
         i += 1
         time.sleep(0.3)
 
-# --- BOX 2: MATRIX RAIN (Large & Bottom) ---
 def matrix_box(stop_event, shell):
     last_name_time = time.time()
     show_name = False
@@ -49,22 +52,28 @@ def matrix_box(stop_event, shell):
                 last_name_time = now
                 show_name = False
 
-        print(f"\033[11;2H{Fore.GREEN}╔════════════════════════════════════╗")
+        print(f"\033[10;40H{Fore.GREEN}+---------------------------------------+")
+        for line in range(11, 16):
+            print(f"\033[{line};40H|                                       |")
+        
         if show_name:
-            print(f"\033[12;2H║{Fore.YELLOW}  >> SYSTEM USER: {shell.upper()} <<  {Fore.GREEN}║")
+            print(f"\033[13;48H{Fore.YELLOW}>> {shell.upper()} <<")
         else:
-            rain = "".join(random.choice("10$#!@") for _ in range(25))
-            print(f"\033[12;2H║  {Fore.GREEN}{rain}   ║")
-        print(f"\033[13;2H╚════════════════════════════════════╝")
+            rain = "".join(random.choice("10$#!@") for _ in range(15))
+            print(f"\033[13;50H{Fore.GREEN}{rain}")
+            
+        print(f"\033[16;40H{Fore.GREEN}+---------------------------------------+")
         time.sleep(0.15)
 
 def main():
     clear_screen()
     
-    # --- MEDIUM SIZE HEADER ---
-    print(f"\n{Fore.GREEN}{Style.BRIGHT}    ╭───────────────────────────────╮")
-    print(f"{Fore.GREEN}{Style.BRIGHT}    │       {header_name.center(21)}       │")
-    print(f"{Fore.GREEN}{Style.BRIGHT}    ╰───────────────────────────────╯")
+    # --- LARGE ASCII HEADER ---
+    print(Fore.GREEN + Style.BRIGHT + "=" * 35)
+    print(Fore.GREEN + Style.BRIGHT + f"  {header_name.upper()}")
+    print(Fore.GREEN + Style.BRIGHT + "=" * 35)
+    print(Fore.GREEN + " [ System Status: Online ]")
+    print(Fore.GREEN + " [ Type '00' to Exit ]")
 
     stop_event = threading.Event()
     t1 = threading.Thread(target=radar_box, args=(stop_event,))
@@ -76,29 +85,28 @@ def main():
     t2.start()
 
     try:
-        # Move prompt down so it doesn't hit the boxes
         while True:
-            prompt = f"\033[15;1H{Fore.GREEN}{shell_name}@termux:~$ {Style.RESET_ALL}"
-            cmd = input(prompt).lower()
+            # Prompt stays on the left side
+            prompt = f"\033[18;1H{Fore.GREEN}{shell_name}@termux:~$ {Style.RESET_ALL}"
+            cmd = input(prompt).strip().lower()
             
-            # Reset line after command to keep UI clean
-            print("\033[16;1H" + " " * 50, end="") 
+            # Clear previous status line
+            print("\033[19;1H" + " " * 38)
             
-            if "pkg install" in cmd or "apt install" in cmd:
-                print(f"\033[16;1H{Fore.RED}[!] INSTALLING PACKAGE...")
-            elif "error" in cmd:
-                print(f"\033[16;1H{Fore.BLUE}[X] SYSTEM ERROR DETECTED")
-            elif "exit" in cmd:
+            if cmd == "00":
+                print(f"{Fore.YELLOW}Exiting...")
+                stop_event.set()
                 break
+            elif "pkg install" in cmd or "apt install" in cmd:
+                print(f"\033[19;1H{Fore.RED}[!] INSTALLING PKG...")
+            elif "error" in cmd:
+                print(f"\033[19;1H{Fore.BLUE}[X] ERROR DETECTED")
             else:
-                print(f"\033[16;1H{Fore.GREEN}[+] Executing: {cmd}")
-            
-            time.sleep(1)
-            print("\033[16;1H" + " " * 60) # Clean status line
+                print(f"\033[19;1H{Fore.GREEN}[+] Executing: {cmd}")
             
     except KeyboardInterrupt:
         stop_event.set()
-        print(f"\n{Fore.YELLOW}Shutting down system...")
+        print(f"\n{Fore.YELLOW}Shutting down...")
 
 if __name__ == "__main__":
     main()
