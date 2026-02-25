@@ -1,91 +1,104 @@
 import os
 import sys
+import subprocess
 import time
 import threading
-from colorama import Fore, Style, init
+import random
 
+# --- AUTO INSTALL REQUIREMENTS ---
+def install_requirements():
+    try:
+        import colorama
+    except ImportError:
+        print("Installing required modules... please wait.")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "colorama"])
+        print("Modules installed successfully!\n")
+
+install_requirements()
+
+from colorama import Fore, Style, init
 init(autoreset=True)
 
-# --- Configuration & Inputs ---
-header_input = input(Fore.GREEN + "Enter Header [Default: HACKER]: ") or "HACKER"
-shell_input = input(Fore.GREEN + "Enter Shell Name [Default: PARI]: ") or "PARI"
-
-# Colors for specific triggers
-PKG_COLOR = Fore.RED
-ERR_COLOR = Fore.BLUE
-TEXT_COLOR = Fore.GREEN
+# --- USER INPUTS ---
+header_name = input(Fore.GREEN + "Enter Header [Default: HACKER]: ") or "HACKER"
+shell_name = input(Fore.GREEN + "Enter Shell Name [Default: PARI]: ") or "PARI"
 
 def clear_screen():
     os.system('clear')
 
+# --- BOX 1: RADAR (Large & Top) ---
 def radar_box(stop_event):
-    """Simple Radar Animation in Box 1"""
-    chars = ["/", "-", "\\", "|"]
+    chars = ["( ● )", "(  ●)", "(   )", "(●  )"]
     i = 0
     while not stop_event.is_set():
-        print(f"\033[2;2H{Fore.RED}[ BOX 1: RADAR ]")
-        print(f"\033[3;2H+-----------+")
-        print(f"\033[4;2H|    {chars[i % 4]}      |")
-        print(f"\033[5;2H+-----------+")
+        print(f"\033[7;2H{Fore.RED}╔════════════════════════════════════╗")
+        print(f"\033[8;2H║  {Fore.WHITE}RADAR SYSTEM: {Fore.RED}{chars[i % 4]}         ║")
+        print(f"\033[9;2H╚════════════════════════════════════╝")
         i += 1
-        time.sleep(0.2)
+        time.sleep(0.3)
 
-def matrix_box(stop_event, shell_name):
-    """Matrix Rain in Box 2 with Shell Name every 5s"""
+# --- BOX 2: MATRIX RAIN (Large & Bottom) ---
+def matrix_box(stop_event, shell):
     last_name_time = time.time()
     show_name = False
-    
     while not stop_event.is_set():
         now = time.time()
         if now - last_name_time > 5:
             show_name = True
-            if now - last_name_time > 7: # Show name for 2 seconds
+            if now - last_name_time > 7:
                 last_name_time = now
                 show_name = False
 
-        print(f"\033[2;20H{Fore.GREEN}[ BOX 2: MATRIX ]")
-        print(f"\033[3;20H+------------------+")
+        print(f"\033[11;2H{Fore.GREEN}╔════════════════════════════════════╗")
         if show_name:
-            print(f"\033[4;20H|    {shell_name}    |")
+            print(f"\033[12;2H║{Fore.YELLOW}  >> SYSTEM USER: {shell.upper()} <<  {Fore.GREEN}║")
         else:
-            import random
-            rain = "".join(random.choice("01$#@!&") for _ in range(10))
-            print(f"\033[4;20H|  {rain}  |")
-        print(f"\033[5;20H+------------------+")
-        time.sleep(0.1)
+            rain = "".join(random.choice("10$#!@") for _ in range(25))
+            print(f"\033[12;2H║  {Fore.GREEN}{rain}   ║")
+        print(f"\033[13;2H╚════════════════════════════════════╝")
+        time.sleep(0.15)
 
 def main():
     clear_screen()
-    print(f"{TEXT_COLOR}{Style.BRIGHT}{'='*30}")
-    print(f"{TEXT_COLOR}{Style.BRIGHT}  WELCOME TO {header_input}")
-    print(f"{TEXT_COLOR}{Style.BRIGHT}{'='*30}\n")
+    
+    # --- MEDIUM SIZE HEADER ---
+    print(f"\n{Fore.GREEN}{Style.BRIGHT}    ╭───────────────────────────────╮")
+    print(f"{Fore.GREEN}{Style.BRIGHT}    │       {header_name.center(21)}       │")
+    print(f"{Fore.GREEN}{Style.BRIGHT}    ╰───────────────────────────────╯")
 
     stop_event = threading.Event()
-    
-    # Start animations
     t1 = threading.Thread(target=radar_box, args=(stop_event,))
-    t2 = threading.Thread(target=matrix_box, args=(stop_event, shell_input))
+    t2 = threading.Thread(target=matrix_box, args=(stop_event, shell_name))
     
+    t1.daemon = True
+    t2.daemon = True
     t1.start()
     t2.start()
 
     try:
-        # Simulate Termux Environment
-        print(f"\n\n\n\n\033[8;1H{TEXT_COLOR}{shell_input}@termux:~$ ", end="")
+        # Move prompt down so it doesn't hit the boxes
         while True:
-            cmd = input()
+            prompt = f"\033[15;1H{Fore.GREEN}{shell_name}@termux:~$ {Style.RESET_ALL}"
+            cmd = input(prompt).lower()
+            
+            # Reset line after command to keep UI clean
+            print("\033[16;1H" + " " * 50, end="") 
+            
             if "pkg install" in cmd or "apt install" in cmd:
-                print(f"{PKG_COLOR}Installing package... Please wait.")
-            elif "error" in cmd.lower():
-                print(f"{ERR_COLOR}Error: Command not found or failed.")
+                print(f"\033[16;1H{Fore.RED}[!] INSTALLING PACKAGE...")
+            elif "error" in cmd:
+                print(f"\033[16;1H{Fore.BLUE}[X] SYSTEM ERROR DETECTED")
+            elif "exit" in cmd:
+                break
             else:
-                print(f"{TEXT_COLOR}Executing: {cmd}")
-            print(f"{TEXT_COLOR}{shell_input}@termux:~$ ", end="")
+                print(f"\033[16;1H{Fore.GREEN}[+] Executing: {cmd}")
+            
+            time.sleep(1)
+            print("\033[16;1H" + " " * 60) # Clean status line
+            
     except KeyboardInterrupt:
         stop_event.set()
-        t1.join()
-        t2.join()
-        print("\nExiting Custom Shell...")
+        print(f"\n{Fore.YELLOW}Shutting down system...")
 
 if __name__ == "__main__":
     main()
